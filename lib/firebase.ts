@@ -10,7 +10,7 @@ export function getFirebaseAdmin(): admin.app.App {
   if (app) return app
 
   try {
-    let credential: admin.Credential
+    let credential: admin.credential.Credential
 
     // Try environment variable first (recommended for Vercel deployment)
     if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {

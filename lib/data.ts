@@ -108,9 +108,9 @@ export async function getMembers(): Promise<Member[]> {
       const data = doc.data()
       return {
         id: doc.id,
-        name: data.name,
-        serialNumber: data.serialNumber,
-        createdAt: data.createdAt?.toDate?.() || data.createdAt || new Date()
+        name: data?.name || '',
+        serialNumber: data?.serialNumber || '',
+        createdAt: data?.createdAt?.toDate?.() || data?.createdAt || new Date()
       } as Member
     })
   } catch (error) {
@@ -125,6 +125,7 @@ export async function getMemberById(id: string): Promise<Member | undefined> {
     const doc = await db.collection(MEMBERS_COLLECTION).doc(id).get()
     if (!doc.exists) return undefined
     const data = doc.data()
+    if (!data) return undefined
     return {
       id: doc.id,
       name: data.name,
@@ -228,25 +229,25 @@ export async function getMonthlyDues(memberId?: string, year?: number): Promise<
     }
 
     const snapshot = await query.orderBy('year', 'desc').get()
-    return snapshot.docs.map(doc => {
+    return snapshot.docs.map((doc: any) => {
       const data = doc.data()
       return {
         id: doc.id,
-        memberId: data.memberId,
-        year: data.year,
-        january: data.january || false,
-        february: data.february || false,
-        march: data.march || false,
-        april: data.april || false,
-        may: data.may || false,
-        june: data.june || false,
-        july: data.july || false,
-        august: data.august || false,
-        september: data.september || false,
-        october: data.october || false,
-        november: data.november || false,
-        december: data.december || false,
-        updatedAt: data.updatedAt?.toDate?.() || data.updatedAt || new Date()
+        memberId: data?.memberId || '',
+        year: data?.year || 0,
+        january: data?.january || false,
+        february: data?.february || false,
+        march: data?.march || false,
+        april: data?.april || false,
+        may: data?.may || false,
+        june: data?.june || false,
+        july: data?.july || false,
+        august: data?.august || false,
+        september: data?.september || false,
+        october: data?.october || false,
+        november: data?.november || false,
+        december: data?.december || false,
+        updatedAt: data?.updatedAt?.toDate?.() || data?.updatedAt || new Date()
       } as MonthlyDues
     })
   } catch (error) {
@@ -267,6 +268,7 @@ export async function getMemberDuesForYear(memberId: string, year: number): Prom
     if (snapshot.empty) return null
     const doc = snapshot.docs[0]
     const data = doc.data()
+    if (!data) return null
     return {
       id: doc.id,
       memberId: data.memberId,
@@ -302,7 +304,7 @@ export async function getMembersWithDues(year?: number): Promise<MemberWithDues[
       duesQuery = duesQuery.where('year', '==', year)
     }
     const duesSnapshot = await duesQuery.get()
-    const allDues = duesSnapshot.docs.map(doc => ({
+    const allDues: MonthlyDues[] = duesSnapshot.docs.map((doc: any) => ({
       id: doc.id,
       ...doc.data()
     } as MonthlyDues))
@@ -404,7 +406,8 @@ export async function getAvailableYears(): Promise<number[]> {
 
     const years = new Set<number>()
     snapshot.docs.forEach(doc => {
-      const year = doc.data().year
+      const data = doc.data()
+      const year = data?.year
       if (typeof year === 'number') {
         years.add(year)
       }
