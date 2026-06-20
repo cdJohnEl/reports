@@ -2,7 +2,14 @@ import { Member, MonthlyDues, MemberWithDues } from './types'
 import { getFirestore, MEMBERS_COLLECTION, DUES_COLLECTION } from './firebase'
 import { FieldValue } from 'firebase-admin/firestore'
 
-const db = getFirestore()
+const db = {
+  collection(collectionPath: string) {
+    return getFirestore().collection(collectionPath)
+  },
+  batch() {
+    return getFirestore().batch()
+  }
+}
 
 // Default data for initialization (only used if Firestore is empty)
 const defaultMembers: Member[] = [
