@@ -18,6 +18,10 @@ export function getFirebaseAdmin(): admin.app.App {
       if ((keyStr.startsWith("'") && keyStr.endsWith("'")) || (keyStr.startsWith('"') && keyStr.endsWith('"'))) {
         keyStr = keyStr.slice(1, -1).trim()
       }
+      const lastBrace = keyStr.lastIndexOf('}')
+      if (lastBrace !== -1) {
+        keyStr = keyStr.substring(0, lastBrace + 1)
+      }
       const serviceAccount = JSON.parse(keyStr)
       credential = admin.credential.cert(serviceAccount as admin.ServiceAccount)
     } else {
@@ -42,7 +46,11 @@ export function getFirebaseAdmin(): admin.app.App {
       }
 
       // Read file directly instead of using require
-      const serviceAccountJson = fs.readFileSync(serviceAccountPath, 'utf-8').trim()
+      let serviceAccountJson = fs.readFileSync(serviceAccountPath, 'utf-8').trim()
+      const lastBrace = serviceAccountJson.lastIndexOf('}')
+      if (lastBrace !== -1) {
+        serviceAccountJson = serviceAccountJson.substring(0, lastBrace + 1)
+      }
       const serviceAccount = JSON.parse(serviceAccountJson)
       credential = admin.credential.cert(serviceAccount as admin.ServiceAccount)
     }
@@ -53,6 +61,22 @@ export function getFirebaseAdmin(): admin.app.App {
 
     return app
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      console.error('JSON parsing details:');
+      if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+        let keyStr = process.env.FIREBASE_SERVICE_ACCOUNT_KEY.trim()
+        if ((keyStr.startsWith("'") && keyStr.endsWith("'")) || (keyStr.startsWith('"') && keyStr.endsWith('"'))) {
+          keyStr = keyStr.slice(1, -1).trim()
+        }
+        console.error('FIREBASE_SERVICE_ACCOUNT_KEY length:', keyStr.length)
+        console.error('Trailing 50 characters:', JSON.stringify(keyStr.slice(-50)))
+        const charCodes = []
+        for (let i = Math.max(0, keyStr.length - 20); i < keyStr.length; i++) {
+          charCodes.push(`${keyStr[i]}:${keyStr.charCodeAt(i)}`)
+        }
+        console.error('Trailing char codes:', charCodes.join(', '))
+      }
+    }
     console.error('Error initializing Firebase Admin:', error)
     throw new Error('Failed to initialize Firebase Admin. Ensure FIREBASE_SERVICE_ACCOUNT_KEY env var is set or service account file exists.')
   }
