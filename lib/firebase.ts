@@ -14,7 +14,11 @@ export function getFirebaseAdmin(): admin.app.App {
 
     // Try environment variable first (recommended for Vercel deployment)
     if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
-      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
+      let keyStr = process.env.FIREBASE_SERVICE_ACCOUNT_KEY.trim()
+      if ((keyStr.startsWith("'") && keyStr.endsWith("'")) || (keyStr.startsWith('"') && keyStr.endsWith('"'))) {
+        keyStr = keyStr.slice(1, -1).trim()
+      }
+      const serviceAccount = JSON.parse(keyStr)
       credential = admin.credential.cert(serviceAccount as admin.ServiceAccount)
     } else {
       // Fallback to local file for development
@@ -38,7 +42,7 @@ export function getFirebaseAdmin(): admin.app.App {
       }
 
       // Read file directly instead of using require
-      const serviceAccountJson = fs.readFileSync(serviceAccountPath, 'utf-8')
+      const serviceAccountJson = fs.readFileSync(serviceAccountPath, 'utf-8').trim()
       const serviceAccount = JSON.parse(serviceAccountJson)
       credential = admin.credential.cert(serviceAccount as admin.ServiceAccount)
     }
